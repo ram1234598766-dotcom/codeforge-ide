@@ -124,7 +124,8 @@ jobs:
             --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --out release/CodeForge.apk release/CodeForge-aligned.apk
           test -s release/CodeForge.apk
-          "$SDK_BUILD_TOOLS/apksigner" verify --verbose --print-certs release/CodeForge.apk | tee release/ANDROID-SIGNING-VERIFICATION.txt
+          "$SDK_BUILD_TOOLS/apksigner" verify --verbose --Werr --print-certs release/CodeForge.apk | tee release/ANDROID-SIGNING-VERIFICATION.txt
+          "$SDK_BUILD_TOOLS/zipalign" -c 4 release/CodeForge.apk
           sha256sum release/CodeForge.apk > release/SHA256SUMS.txt
           printf 'COMMIT=%s\n' "$SOURCE_SHA" > release/BUILD-METADATA.txt
           printf 'WORKFLOW_RUN_ID=%s\n' "$GITHUB_RUN_ID" >> release/BUILD-METADATA.txt

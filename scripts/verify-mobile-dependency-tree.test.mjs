@@ -101,6 +101,14 @@ test('Android preview APK uses the same pinned dependency verification path as n
   assert.doesNotMatch(androidPreviewWorkflow, /--package-lock=false/);
 });
 
+test('Android preview APK enforces strict post-signature verification and alignment', () => {
+  const sign = androidPreviewWorkflow.indexOf('"$SDK_BUILD_TOOLS/apksigner" sign');
+  const verify = androidPreviewWorkflow.indexOf('"$SDK_BUILD_TOOLS/apksigner" verify --verbose --Werr --print-certs release/CodeForge.apk');
+  const align = androidPreviewWorkflow.indexOf('"$SDK_BUILD_TOOLS/zipalign" -c 4 release/CodeForge.apk');
+  assert.ok(sign >= 0 && verify > sign, 'The preview APK must be strictly verified after signing.');
+  assert.ok(align > verify, 'The final signed APK must pass zipalign -c 4 after signature verification.');
+});
+
 test('Native CI stages the generated npm workspace lockfile for review', () => {
   assert.match(nativeWorkflow, /Stage generated npm workspace lockfile for review/);
   assert.match(nativeWorkflow, /package-lock\.json/);
