@@ -212,7 +212,8 @@ assert.ok(androidPreview.includes("Required Android build tool is missing or not
 assert.ok(androidPreview.includes("grep -q \"^package: name='com.codeforge.ide'\""));
 assert.ok(androidPreview.includes("zipalign\" -c 4 release/CodeForge-aligned.apk"));
 assert.ok(androidPreview.includes("--out release/CodeForge.apk release/CodeForge-aligned.apk"));
-assert.ok(androidPreview.includes("verify --verbose --print-certs release/CodeForge.apk"));
+assert.ok(androidPreview.includes("verify --verbose --Werr --print-certs release/CodeForge.apk"));
+assert.ok(androidPreview.includes('zipalign" -c 4 release/CodeForge.apk'), "The final signed APK must be checked for 4-byte alignment.");
 assert.ok(androidPreview.includes("-alias codeforge-preview"));
 assert.ok(androidPreview.includes("-validity 30"));
 assert.ok(androidPreview.includes("SIGNING=ephemeral preview key valid for 30 days"));
