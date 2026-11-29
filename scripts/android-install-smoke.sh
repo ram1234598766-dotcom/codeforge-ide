@@ -79,13 +79,13 @@ check_host_dns() {
     printf 'HOST_DNS_RESOLVED=false\n'
     printf 'HOST_DNS_ATTEMPTS=%s\n' "$attempt"
     printf 'DNS1='
-    adb shell getprop net.dns1 | tr -d '\r'
+    (adb shell getprop net.dns1 2>/dev/null || true) | tr -d '\r'
     printf 'DNS2='
-    adb shell getprop net.dns2 | tr -d '\r'
+    (adb shell getprop net.dns2 2>/dev/null || true) | tr -d '\r'
     printf 'PRIVATE_DNS_MODE='
-    adb shell settings get global private_dns_mode | tr -d '\r'
+    (adb shell settings get global private_dns_mode 2>/dev/null || true) | tr -d '\r'
     printf 'DEFAULT_ROUTE='
-    adb shell ip route show default | head -n 1 | tr -d '\r'
+    (adb shell ip route show default 2>/dev/null | head -n 1 || true) | tr -d '\r'
   } >> "$DIAGNOSTICS_DIR/network.txt"
   echo "::error::Android emulator has validated network connectivity but cannot resolve the hosted CodeForge hostname; WebView readiness is not verified."
   return 1

@@ -5,6 +5,7 @@ const app = readFileSync(new URL('../apps/mobile/App.tsx', import.meta.url), 'ut
 const webApp = readFileSync(new URL('../apps/web/src/main.tsx', import.meta.url), 'utf8');
 const smoke = readFileSync(new URL('./android-install-smoke.sh', import.meta.url), 'utf8');
 const workflow = readFileSync(new URL('../.github/workflows/native-shells-ci.yml', import.meta.url), 'utf8');
+const productionInstallers = readFileSync(new URL('../.github/workflows/production-installers.yml', import.meta.url), 'utf8');
 
 assert.match(app, /onHttpError=/, 'WebView must surface HTTP failures.');
 assert.match(app, /onRenderProcessGone=/, 'WebView must recover from renderer termination.');
@@ -68,6 +69,8 @@ assert.match(workflow, /name: Sign release APK with ephemeral CI smoke key/, 'Th
 assert.ok(workflow.includes('apksigner" sign') && workflow.includes('--out "$RUNNER_TEMP/CodeForge-smoke.apk"'), 'The CI-only signed smoke APK must be generated outside the release artifact directory.');
 assert.ok(workflow.includes('script: bash scripts/android-install-smoke.sh "$RUNNER_TEMP/CodeForge-smoke.apk"'), 'The Android emulator must install the bundled release variant.');
 assert.ok(workflow.includes('-dns-server 1.1.1.1,8.8.8.8'), 'The disposable Android emulator must use explicit DNS resolvers for the hosted WebView smoke.');
+assert.ok(productionInstallers.includes('script: bash scripts/android-install-smoke.sh release/CodeForge.apk'), 'The production-signed APK must use the shared Android emulator smoke.');
+assert.ok(productionInstallers.includes('-dns-server 1.1.1.1,8.8.8.8'), 'The production APK emulator must use the same explicit DNS resolvers as Native Shells CI.');
 assert.ok(smoke.includes('HOSTED_APP_HOST="codeforge-ide.vasudevaya.workers.dev"'), 'The emulator DNS preflight must target the real hosted CodeForge hostname.');
 assert.match(smoke, /check_host_dns\(\)/, 'The emulator smoke must verify hosted-hostname DNS before installing and launching the app.');
 assert.ok(smoke.includes('adb shell ping -c 1 -W 3 "$host"'), 'The emulator DNS preflight must query the hostname from inside Android, not only from the runner.');

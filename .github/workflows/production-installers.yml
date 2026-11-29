@@ -499,6 +499,8 @@ jobs:
           profile: pixel_2
           disable-linux-hw-accel: false
           disable-animations: true
+          # Keep the production APK smoke on the same explicit resolver setup as Native Shells CI.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -netdelay none -netspeed full -dns-server 1.1.1.1,8.8.8.8
           script: bash scripts/android-install-smoke.sh release/CodeForge.apk
       - uses: actions/upload-artifact@v4
         with:
