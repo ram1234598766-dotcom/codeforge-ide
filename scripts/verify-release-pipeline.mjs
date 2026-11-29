@@ -22,6 +22,12 @@ const workerEntry = read('../apps/web/functions/index.ts');
 const workerAssets = read('../apps/web/functions/assets.ts');
 
 const d1MigrationTest = read('../scripts/test-d1-migrations.py');
+const readme = read('../README.md');
+
+assert.ok(!readme.includes('releases/tag/v1.0.26'), 'README must not link to the historical unsigned v1.0.26 release.');
+assert.ok(readme.includes('No verified paired signed release is currently available.'), 'README must state that no verified paired signed release is available.');
+assert.ok(readme.includes('historical v1.0.26 release remains in GitHub Releases for audit history only.'), 'README must label the old release as audit history only.');
+assert.ok(readme.includes('Do not download or install those historical binaries.'), 'README must warn users not to install historical unsigned binaries.');
 
 assert.ok(deploy.includes('\non:\n  workflow_dispatch:\n'), 'Production deployment must be manual-dispatch only.');
 assert.ok(deploy.includes("if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}"), 'Production deployment must run from main only.');
