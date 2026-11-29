@@ -4,6 +4,7 @@ set -euo pipefail
 APK_PATH="${1:-release/CodeForge-debug.apk}"
 PACKAGE_NAME="${2:-com.codeforge.ide}"
 DIAGNOSTICS_DIR="${CODEFORGE_DIAGNOSTICS_DIR:-release/mobile-smoke-diagnostics}"
+HOSTED_APP_HOST="codeforge-ide.vasudevaya.workers.dev"
 LOG_FILE="$(mktemp)"
 UI_TREE=""
 WEBVIEW_READY=false
@@ -55,6 +56,41 @@ capture_diagnostics() {
   } > "$DIAGNOSTICS_DIR/device.txt"
 }
 
+check_host_dns() {
+  local host="$HOSTED_APP_HOST"
+  local lookup_output=""
+  local attempt
+
+  for attempt in $(seq 1 10); do
+    lookup_output="$(adb shell ping -c 1 -W 3 "$host" 2>&1 || true)"
+    # ping prints the resolved address before sending packets. ICMP replies are
+    # not required: this check proves the emulator's resolver can find the host.
+    if printf '%s\n' "$lookup_output" | grep -Eq '^PING [^ ]+ \([^)]*\)'; then
+      {
+        printf 'HOST_DNS_RESOLVED=true\n'
+        printf 'HOST_DNS_ATTEMPTS=%s\n' "$attempt"
+      } >> "$DIAGNOSTICS_DIR/network.txt"
+      return 0
+    fi
+    sleep 2
+  done
+
+  {
+    printf 'HOST_DNS_RESOLVED=false\n'
+    printf 'HOST_DNS_ATTEMPTS=%s\n' "$attempt"
+    printf 'DNS1='
+    adb shell getprop net.dns1 | tr -d '\r'
+    printf 'DNS2='
+    adb shell getprop net.dns2 | tr -d '\r'
+    printf 'PRIVATE_DNS_MODE='
+    adb shell settings get global private_dns_mode | tr -d '\r'
+    printf 'DEFAULT_ROUTE='
+    adb shell ip route show default | head -n 1 | tr -d '\r'
+  } >> "$DIAGNOSTICS_DIR/network.txt"
+  echo "::error::Android emulator has validated network connectivity but cannot resolve the hosted CodeForge hostname; WebView readiness is not verified."
+  return 1
+}
+
 enable_emulator_network() {
   adb shell settings put global airplane_mode_on 0 >/dev/null 2>&1 || true
   adb shell svc wifi enable >/dev/null 2>&1 || true
@@ -64,7 +100,10 @@ enable_emulator_network() {
   for attempt in $(seq 1 30); do
     if adb shell dumpsys connectivity 2>/dev/null | grep -Eq 'INTERNET.*VALIDATED|VALIDATED.*INTERNET'; then
       printf 'VALIDATED_NETWORK=true\n' > "$DIAGNOSTICS_DIR/network.txt"
-      return 0
+      if check_host_dns; then
+        return 0
+      fi
+      return 1
     fi
     sleep 2
   done

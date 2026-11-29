@@ -67,6 +67,13 @@ assert.ok(workflow.includes('aapt" dump badging "$RUNNER_TEMP/CodeForge-smoke.ap
 assert.match(workflow, /name: Sign release APK with ephemeral CI smoke key/, 'The emulator smoke APK must be signed with a disposable CI-only key, not production credentials.');
 assert.ok(workflow.includes('apksigner" sign') && workflow.includes('--out "$RUNNER_TEMP/CodeForge-smoke.apk"'), 'The CI-only signed smoke APK must be generated outside the release artifact directory.');
 assert.ok(workflow.includes('script: bash scripts/android-install-smoke.sh "$RUNNER_TEMP/CodeForge-smoke.apk"'), 'The Android emulator must install the bundled release variant.');
+assert.ok(workflow.includes('-dns-server 1.1.1.1,8.8.8.8'), 'The disposable Android emulator must use explicit DNS resolvers for the hosted WebView smoke.');
+assert.ok(smoke.includes('HOSTED_APP_HOST="codeforge-ide.vasudevaya.workers.dev"'), 'The emulator DNS preflight must target the real hosted CodeForge hostname.');
+assert.match(smoke, /check_host_dns\(\)/, 'The emulator smoke must verify hosted-hostname DNS before installing and launching the app.');
+assert.ok(smoke.includes('adb shell ping -c 1 -W 3 "$host"'), 'The emulator DNS preflight must query the hostname from inside Android, not only from the runner.');
+assert.ok(smoke.includes('HOST_DNS_RESOLVED=true') && smoke.includes('HOST_DNS_RESOLVED=false'), 'The emulator smoke must record both DNS success and failure explicitly.');
+assert.ok(smoke.includes('getprop net.dns1') && smoke.includes('getprop net.dns2'), 'DNS failure diagnostics must capture resolver addresses without exposing URLs or credentials.');
+assert.match(smoke, /if check_host_dns; then[\s\S]*?return 0[\s\S]*?return 1/, 'A validated network without resolvable hosted-app DNS must remain a hard smoke-test failure.');
 assert.ok(!workflow.includes('script: bash scripts/android-install-smoke.sh release/CodeForge-debug.apk'), 'The debug variant must not be used for a hosted-WebView smoke without Metro.');
 assert.ok(workflow.includes('name: Remove ephemeral Android smoke signing material') && workflow.includes('rm -f "$RUNNER_TEMP/CodeForge-smoke.apk" "$RUNNER_TEMP/codeforge-android-smoke.jks"'), 'The CI-only smoke APK and temporary signing material must be removed after the emulator test.');
 
