@@ -76,6 +76,31 @@ test('rejects common provider and infrastructure credentials in plaintext variab
   }
 });
 
+test('rejects service-account, credential-file, and signing keys in both plaintext variable tables', () => {
+  const sensitiveNames = [
+    'GOOGLE_APPLICATION_CREDENTIALS',
+    'GOOGLE_APPLICATION_CREDENTIALS_FILE',
+    'FIREBASE_SERVICE_ACCOUNT_JSON',
+    'GCP_CREDENTIALS',
+    'GOOGLE_SERVICE_ACCOUNT_KEY',
+    'CODE_SIGNING_KEY',
+    'MASTER_KEY',
+  ];
+  for (const header of ['[vars]' + String.fromCharCode(10), '[previews.vars]' + String.fromCharCode(10)]) {
+    for (const name of sensitiveNames) {
+      const fixture = replaceOnce(
+        wrangler,
+        header,
+        header + name + ' = "fixture-only-not-a-secret"' + String.fromCharCode(10),
+      );
+      assert.match(
+        verifyPreviewIsolation(fixture).join(String.fromCharCode(10)),
+        new RegExp(name + ' must remain a managed secret'),
+      );
+    }
+  }
+});
+
 test('rejects credentials in preview variables while retaining public Supabase configuration', () => {
   const fixture = replaceOnce(
     wrangler,
