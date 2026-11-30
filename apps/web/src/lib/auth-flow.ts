@@ -69,8 +69,44 @@ export function getFriendlyAuthError(error: unknown): string {
   if (normalized.includes('user already registered') || normalized.includes('already been registered')) {
     return 'An account with this email may already exist. Sign in or reset your password instead.';
   }
-  if (normalized.includes('weak_password') || normalized.includes('password should be')) {
-    return 'Choose a stronger password with at least 8 characters.';
+  const errorCode = error && typeof error === 'object' && 'code' in error
+    && typeof (error as { code?: unknown }).code === 'string'
+      ? (error as { code: string }).code.toLowerCase()
+      : '';
+  const errorName = error && typeof error === 'object' && 'name' in error
+    && typeof (error as { name?: unknown }).name === 'string'
+      ? (error as { name: string }).name.toLowerCase()
+      : '';
+  const weakPasswordReasons = error && typeof error === 'object' && 'reasons' in error
+    && Array.isArray((error as { reasons?: unknown }).reasons)
+      ? (error as { reasons: unknown[] }).reasons
+          .filter((reason): reason is string => typeof reason === 'string')
+          .map(reason => reason.toLowerCase())
+      : [];
+  const isWeakPasswordError = errorCode === 'weak_password'
+    || errorName === 'authweakpassworderror'
+    || normalized.includes('weak_password')
+    || weakPasswordReasons.length > 0
+    || normalized.includes('password is known to be weak and easy to guess')
+    || normalized.includes('password should be at least')
+    || normalized.includes('password should contain at least one character of each');
+
+  if (isWeakPasswordError) {
+    if (weakPasswordReasons.includes('pwned')
+      || normalized.includes('password is known to be weak and easy to guess')) {
+      return 'This password has appeared in a known data breach. Choose a different password you have not used elsewhere.';
+    }
+    if (weakPasswordReasons.includes('length') && weakPasswordReasons.includes('characters')) {
+      return 'Choose a longer password and include the required mix of letters, numbers, or symbols.';
+    }
+    if (weakPasswordReasons.includes('length') || normalized.includes('password should be at least')) {
+      return 'Choose a longer password to meet the minimum length requirement.';
+    }
+    if (weakPasswordReasons.includes('characters')
+      || normalized.includes('password should contain at least one character of each')) {
+      return 'Add the required mix of letters, numbers, or symbols to your password.';
+    }
+    return 'Choose a stronger password that meets your account’s password requirements.';
   }
   if (
     normalized.includes('flow_state_not_found') ||
