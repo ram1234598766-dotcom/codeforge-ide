@@ -57,6 +57,13 @@ describe('getFriendlyAuthError', () => {
     expect(getFriendlyAuthError({ message: 'Password is known to be weak and easy to guess, please choose a different one.' }))
       .toBe('This password has appeared in a known data breach. Choose a different password you have not used elsewhere.');
   });
+  it('does not treat unrelated provider metadata as a weak-password error', () => {
+    expect(getFriendlyAuthError({
+      code: 'internal_error',
+      message: 'internal upstream diagnostic',
+      reasons: ['pwned'],
+    })).toBe('Authentication could not be completed. Please try again or choose another sign-in method.');
+  });
   it('uses a safe fallback for unknown provider errors', () => {
     expect(getFriendlyAuthError(new Error('internal upstream diagnostic'))).toBe('Authentication could not be completed. Please try again or choose another sign-in method.');
   });
