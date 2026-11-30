@@ -86,7 +86,6 @@ export function getFriendlyAuthError(error: unknown): string {
   const isWeakPasswordError = errorCode === 'weak_password'
     || errorName === 'authweakpassworderror'
     || normalized.includes('weak_password')
-    || weakPasswordReasons.length > 0
     || normalized.includes('password is known to be weak and easy to guess')
     || normalized.includes('password should be at least')
     || normalized.includes('password should contain at least one character of each');
