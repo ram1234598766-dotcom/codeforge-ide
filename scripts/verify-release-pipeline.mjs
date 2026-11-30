@@ -17,6 +17,8 @@ const versionedReleasePublisher = read('../.github/workflows/publish-versioned-r
 const androidPreview = read('../.github/workflows/android-apk.yml');
 const androidSmoke = read('../scripts/android-install-smoke.sh');
 const deploy = read('../.github/workflows/deploy-worker.yml');
+const workerRoutingVerifier = read('../scripts/verify-worker-routing-metadata.mjs');
+const workerRoutingTests = read('../scripts/verify-worker-routing-metadata.test.mjs');
 const wrangler = read('../wrangler.toml');
 const workerEntry = read('../apps/web/functions/index.ts');
 const workerAssets = read('../apps/web/functions/assets.ts');
@@ -43,6 +45,11 @@ assert.ok(deploy.includes('apply_d1_migrations:') && deploy.includes('default: "
 assert.ok(deploy.includes('confirm_d1_migrations:') && deploy.includes('required: false'), 'D1 migration confirmation must be an explicit optional input.');
 assert.ok(deploy.includes('test "$CONFIRM_D1_MIGRATIONS" = "APPLY D1 MIGRATIONS"'), 'D1 migrations must require separate confirmation.');
 assert.ok(deploy.includes('node scripts/verify-hosted-app.mjs'), 'Production deploy must verify the hosted SPA, APIs and assets after deployment.');
+assert.ok(deploy.includes('node scripts/verify-worker-routing-metadata.mjs'), 'Production deploy must verify the active Worker version, SPA routing metadata, and production D1/KV bindings.');
+assert.ok(releasePolicy.includes('scripts/verify-worker-routing-metadata.test.mjs'), 'Release policy CI must run deployed Worker routing metadata regression tests.');
+assert.ok(workerRoutingVerifier.includes('assets.static_routing?.user_worker') && workerRoutingVerifier.includes('assets.raw_run_worker_first'), 'The deployed Worker verifier must inspect both active static-routing metadata arrays.');
+assert.ok(workerRoutingVerifier.includes('verifyWorkerBindings') && workerRoutingVerifier.includes('expectedSourceSha'), 'The deployed Worker verifier must bind production D1/KV metadata and source revision to the exact main SHA.');
+assert.ok(workerRoutingTests.includes('fails when /app is missing from static_routing.user_worker') && workerRoutingTests.includes('fails when /app/* is missing from raw_run_worker_first'), 'Worker routing tests must cover both Android SPA route patterns.');
 assert.ok(deploy.includes("if: ${{ inputs.apply_d1_migrations == 'true' }}"), 'D1 migration steps must be opt-in.');
 assert.ok(!deploy.includes('wrangler@4 secret put'), 'Deployment workflow must not mutate Worker secrets.');
 assert.ok(releasePolicy.includes('Test D1 migrations on a disposable SQLite fixture'), 'Release policy CI must execute the disposable D1 migration fixture tests.');
