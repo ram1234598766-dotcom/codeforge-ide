@@ -7,8 +7,8 @@ export function normalizeWindowsVersion(value) {
 }
 
 export function verifyWindowsInstallerVersion(metadata, expectedVersion) {
-  const expected = normalizeWindowsVersion(expectedVersion);
-  if (!expected || !/^1\.0\.[1-9]\d*$/.test(expected)) {
+  const expected = typeof expectedVersion === 'string' ? expectedVersion.trim() : '';
+  if (!/^1\.0\.[1-9]\d*$/.test(expected)) {
     throw new Error('Expected Windows installer version must use the monotonic 1.0.<run-number> format.');
   }
 
