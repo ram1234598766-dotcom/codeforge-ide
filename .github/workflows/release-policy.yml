@@ -28,6 +28,11 @@ on:
       - "scripts/verify-release-pipeline.mjs"
       - "scripts/verify-android-apk-metadata.mjs"
       - "scripts/verify-android-apk-metadata.test.mjs"
+      - "scripts/verify-windows-installer-version.mjs"
+      - "scripts/verify-windows-installer-version.test.mjs"
+      - "apps/desktop/package.json"
+      - "apps/desktop/src-tauri/tauri.conf.json"
+      - "apps/desktop/src-tauri/Cargo.toml"
       - "scripts/check-release-sequence.mjs"
       - "migrations/0005_code_change_requests.sql"
       - "migrations/0006_workspace_search_revisions.sql"
@@ -60,6 +65,11 @@ on:
       - "scripts/verify-release-pipeline.mjs"
       - "scripts/verify-android-apk-metadata.mjs"
       - "scripts/verify-android-apk-metadata.test.mjs"
+      - "scripts/verify-windows-installer-version.mjs"
+      - "scripts/verify-windows-installer-version.test.mjs"
+      - "apps/desktop/package.json"
+      - "apps/desktop/src-tauri/tauri.conf.json"
+      - "apps/desktop/src-tauri/Cargo.toml"
       - "scripts/check-release-sequence.mjs"
       - "migrations/0005_code_change_requests.sql"
       - "migrations/0006_workspace_search_revisions.sql"
@@ -88,6 +98,8 @@ jobs:
           ruby -e 'require "yaml"; Dir[".github/workflows/*.yml"].each { |path| YAML.load_file(path, aliases: true); puts "valid YAML: #{path}" }'
       - name: Test mobile dependency override policy
         run: node --test scripts/verify-mobile-dependency-tree.test.mjs
+      - name: Test Windows installer version policy
+        run: node --test scripts/verify-windows-installer-version.test.mjs
       - name: Test D1 migrations on a disposable SQLite fixture
         run: python3 scripts/test-d1-migrations.py
       - name: Verify Android WebView readiness contract
