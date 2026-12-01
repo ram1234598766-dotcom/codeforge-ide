@@ -84,6 +84,6 @@ describe('production Windows installer workflow version contract', () => {
     assert.ok(workflow.includes('node scripts/verify-windows-installer-version.mjs'));
   });
   it('retains the parsed version metadata in the Windows artifact', () => {
-    assert.match(workflow, /release\/WINDOWS-VERSION-METADATA\.json/);
+    assert.ok(workflow.includes('release/WINDOWS-VERSION-METADATA.json'));
   });
 });
