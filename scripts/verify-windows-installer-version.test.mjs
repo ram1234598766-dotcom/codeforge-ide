@@ -77,13 +77,12 @@ describe('production Windows installer workflow version contract', () => {
   });
 
   it('rejects a stale NSIS filename and verifies the final signed executable metadata', () => {
-    assert.match(workflow, /\$installer\.Name -notmatch \[regex\]::Escape\(\$expectedVersion\)/);
-    assert.match(workflow, /EXPECTED_VERSION:\s*1\.0\.\$\{\{\s*github\.run_number\s*\}\}/);
-    assert.match(workflow, /ProductVersion = \[string\]\$versionInfo\.ProductVersion/);
-    assert.match(workflow, /FileVersion = \[string\]\$versionInfo\.FileVersion/);
-    assert.match(workflow, /node scripts\/verify-windows-installer-version\.mjs/);
+    assert.ok(workflow.includes('$installer.Name -notmatch [regex]::Escape($expectedVersion)'));
+    assert.ok(workflow.includes('EXPECTED_VERSION: 1.0.${{ github.run_number }}'));
+    assert.ok(workflow.includes('ProductVersion = [string]$versionInfo.ProductVersion'));
+    assert.ok(workflow.includes('FileVersion = [string]$versionInfo.FileVersion'));
+    assert.ok(workflow.includes('node scripts/verify-windows-installer-version.mjs'));
   });
-
   it('retains the parsed version metadata in the Windows artifact', () => {
     assert.match(workflow, /release\/WINDOWS-VERSION-METADATA\.json/);
   });
