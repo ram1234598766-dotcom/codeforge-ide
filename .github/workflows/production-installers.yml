@@ -185,6 +185,20 @@ jobs:
             "NOT_BEFORE=$($signature.SignerCertificate.NotBefore.ToUniversalTime().ToString('o'))",
             "NOT_AFTER=$($signature.SignerCertificate.NotAfter.ToUniversalTime().ToString('o'))"
           ) | Set-Content -Path release/WINDOWS-SIGNING-METADATA.txt -Encoding utf8
+      - name: Verify Windows installer version metadata
+        shell: pwsh
+        env:
+          EXPECTED_VERSION: 1.0.${{ github.run_number }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = Get-Item -LiteralPath "release/CodeForge-Setup-Windows.exe"
+          if ($installer.Length -le 0) { throw "The signed Windows installer is empty." }
+          $versionInfo = $installer.VersionInfo
+          @{
+            ProductVersion = [string]$versionInfo.ProductVersion
+            FileVersion = [string]$versionInfo.FileVersion
+          } | ConvertTo-Json -Compress | Set-Content -Path release/WINDOWS-VERSION-METADATA.json -Encoding utf8
+          node scripts/verify-windows-installer-version.mjs release/WINDOWS-VERSION-METADATA.json "$env:EXPECTED_VERSION"
       - name: Record Windows build metadata and checksum
         shell: pwsh
         run: |
