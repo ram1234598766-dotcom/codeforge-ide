@@ -83,6 +83,20 @@ describe('production Windows installer workflow version contract', () => {
     assert.ok(workflow.includes('FileVersion = [string]$versionInfo.FileVersion'));
     assert.ok(workflow.includes('node scripts/verify-windows-installer-version.mjs'));
   });
+
+  it('verifies the final signed executable version before the production artifact is uploaded', () => {
+    const signingStep = workflow.indexOf('name: Verify and stage SignPath-signed Windows installer');
+    const versionStep = workflow.indexOf('name: Verify Windows installer version metadata');
+    const metadataStep = workflow.indexOf('name: Record Windows build metadata and checksum');
+    const productionArtifact = workflow.indexOf('name: codeforge-windows-installer');
+
+    assert.ok(signingStep >= 0, 'the durable signing verification step must exist');
+    assert.ok(versionStep > signingStep, 'version metadata must be read from the SignPath-signed executable');
+    assert.ok(metadataStep > versionStep, 'build metadata and checksum must follow version verification');
+    assert.ok(productionArtifact > metadataStep, 'the production artifact must not be uploaded before all metadata gates pass');
+    assert.match(workflow.slice(productionArtifact), /release\\/CodeForge-Setup-Windows\\.exe/);
+  });
+
   it('retains the parsed version metadata in the Windows artifact', () => {
     assert.ok(workflow.includes('release/WINDOWS-VERSION-METADATA.json'));
   });
