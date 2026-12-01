@@ -60,3 +60,31 @@ describe('verifyWindowsInstallerVersion', () => {
     );
   });
 });
+
+describe('production Windows installer workflow version contract', () => {
+  const { readFileSync } = await import('node:fs');
+  const workflow = readFileSync(new URL('../.github/workflows/production-installers.yml', import.meta.url), 'utf8');
+
+  it('sets the Tauri, npm, and Cargo package versions before the Windows build', () => {
+    const versionStep = workflow.indexOf('name: Set monotonic Windows app version');
+    const buildStep = workflow.indexOf('name: Build Windows NSIS installer');
+    assert.ok(versionStep >= 0 && versionStep < buildStep);
+    assert.match(workflow, /BUILD_NUMBER:\\s*\\$\\{\\{\\s*github\\.run_number\\s*\\}\\}/);
+    assert.match(workflow, /tauri\\.conf\\.json/);
+    assert.match(workflow, /apps\\/desktop\\/package\\.json/);
+    assert.match(workflow, /Cargo\\.toml/);
+    assert.match(workflow, /\\$version = "1\\.0\\.\\$buildNumber"/);
+  });
+
+  it('rejects a stale NSIS filename and verifies the final signed executable metadata', () => {
+    assert.match(workflow, /\\$installer\\.Name -notmatch \\[regex\\]::Escape\\(\\$expectedVersion\\)/);
+    assert.match(workflow, /EXPECTED_VERSION:\\s*1\\.0\\.\\$\\{\\{\\s*github\\.run_number\\s*\\}\\}/);
+    assert.match(workflow, /ProductVersion = \\[string\\]\\$versionInfo\\.ProductVersion/);
+    assert.match(workflow, /FileVersion = \\[string\\]\\$versionInfo\\.FileVersion/);
+    assert.match(workflow, /node scripts\\/verify-windows-installer-version\\.mjs/);
+  });
+
+  it('retains the parsed version metadata in the Windows artifact', () => {
+    assert.match(workflow, /release\\/WINDOWS-VERSION-METADATA\\.json/);
+  });
+});
