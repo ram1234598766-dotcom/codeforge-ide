@@ -94,7 +94,7 @@ describe('production Windows installer workflow version contract', () => {
     assert.ok(versionStep > signingStep, 'version metadata must be read from the SignPath-signed executable');
     assert.ok(metadataStep > versionStep, 'build metadata and checksum must follow version verification');
     assert.ok(productionArtifact > metadataStep, 'the production artifact must not be uploaded before all metadata gates pass');
-    assert.match(workflow.slice(productionArtifact), /release\\/CodeForge-Setup-Windows\\.exe/);
+    assert.ok(workflow.slice(productionArtifact).includes('release/CodeForge-Setup-Windows.exe'));
   });
 
   it('retains the parsed version metadata in the Windows artifact', () => {
