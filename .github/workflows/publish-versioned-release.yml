@@ -337,7 +337,7 @@ jobs:
           test "$ACTUAL_ANDROID" = "$EXPECTED_ANDROID"
           echo "Published paired Windows+Android release $TAG; both signed installer downloads match the verified artifacts." >> "$GITHUB_STEP_SUMMARY"
 
-verify-public-windows:
+  verify-public-windows:
     name: Re-verify public Windows Authenticode signature and checksum
     needs: [publish]
     if: needs.publish.outputs.release_ready == 'true'
