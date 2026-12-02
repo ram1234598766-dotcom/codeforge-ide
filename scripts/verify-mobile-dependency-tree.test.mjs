@@ -71,7 +71,13 @@ test('dependency verifier accepts minimatch when optional glob is absent', () =>
 test('dependency verifier rejects vulnerable glob versions', () => {
   const tree = structuredClone(patchedTree);
   tree.dependencies.expo.dependencies.glob.version = '14.0.1';
-  assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.6/);
+  assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.7/);
+});
+
+test('dependency verifier rejects an older patched glob release when the current pin is required', () => {
+  const tree = structuredClone(patchedTree);
+  tree.dependencies.expo.dependencies.glob.version = '14.0.6';
+  assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.7/);
 });
 
 test('dependency verifier rejects minimatch versions below the current security pin', () => {
