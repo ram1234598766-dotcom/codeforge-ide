@@ -444,11 +444,11 @@ const publicWindowsVerification = publisher.slice(
 const publicAndroidVerification = publisher.slice(publisher.indexOf("  verify-public-android:"));
 assert.ok(publicWindowsVerification.includes("needs: [publish]"), "Public Windows signature verification must run after paired publication.");
 assert.ok(publicWindowsVerification.includes("needs.publish.outputs.release_ready == 'true'"), "Public Windows verification must be skipped when release sequencing blocks publication.");
-assert.ok(publicWindowsVerification.includes("Get-AuthenticodeSignature release/download-check/CodeForge-Setup-Windows.exe"), "The downloaded public Windows EXE must be re-verified with Authenticode.");
+assert.ok(publicWindowsVerification.includes("Get-AuthenticodeSignature") && publicWindowsVerification.includes('"$root/CodeForge-Setup-Windows.exe"'), "The downloaded public Windows EXE must be re-verified with Authenticode.");
 assert.ok(publicWindowsVerification.includes("TimeStamperCertificate"), "The downloaded Windows signature must retain a trusted timestamp.");
-assert.ok(publicWindowsVerification.includes("signtool.FullName verify /pa /all /v release/download-check/CodeForge-Setup-Windows.exe"), "The downloaded Windows EXE must pass signtool policy verification.");
+assert.ok(publicWindowsVerification.includes('verify /pa /all /v "$root/CodeForge-Setup-Windows.exe"'), "The downloaded Windows EXE must pass signtool policy verification.");
 assert.ok(publicWindowsVerification.includes("WINDOWS_SIGNING_CERT_THUMBPRINT"), "The public Windows signer must match the configured stable certificate identity.");
-assert.ok(publicWindowsVerification.includes("Get-FileHash release/download-check/CodeForge-Setup-Windows.exe"), "The downloaded Windows EXE must be hashed again.");
+assert.ok(publicWindowsVerification.includes('Get-FileHash "$root/CodeForge-Setup-Windows.exe"'), "The downloaded Windows EXE must be hashed again.");
 assert.ok(publicAndroidVerification.includes("needs: [publish]"), "Public Android signature verification must run after paired publication.");
 assert.ok(publicAndroidVerification.includes("needs.publish.outputs.release_ready == 'true'"), "Public Android verification must be skipped when release sequencing blocks publication.");
 assert.ok(publicAndroidVerification.includes('apksigner" verify --verbose --Werr --print-certs CodeForge.apk'), "The downloaded public APK must pass strict apksigner verification.");
