@@ -34,6 +34,36 @@ describe('getFriendlyAuthError', () => {
   it('handles rate limits without exposing provider internals', () => {
     expect(getFriendlyAuthError({ message: 'over_email_send_rate_limit' })).toBe('Too many attempts. Please wait a moment before trying again.');
   });
+  it('explains leaked-password rejection using Supabase weak_password reasons', () => {
+    expect(getFriendlyAuthError({
+      code: 'weak_password',
+      message: 'Password is known to be weak and easy to guess, please choose a different one.',
+      reasons: ['pwned'],
+    })).toBe('This password has appeared in a known data breach. Choose a different password you have not used elsewhere.');
+  });
+  it('distinguishes minimum-length and character-set password requirements', () => {
+    expect(getFriendlyAuthError({ code: 'weak_password', reasons: ['length'] }))
+      .toBe('Choose a longer password to meet the minimum length requirement.');
+    expect(getFriendlyAuthError({ code: 'weak_password', reasons: ['characters'] }))
+      .toBe('Add the required mix of letters, numbers, or symbols to your password.');
+    expect(getFriendlyAuthError({ code: 'weak_password', reasons: ['length', 'characters'] }))
+      .toBe('Choose a longer password and include the required mix of letters, numbers, or symbols.');
+  });
+  it('uses a safe password-policy fallback for unknown weak-password reasons', () => {
+    expect(getFriendlyAuthError({ code: 'weak_password', reasons: ['future-policy'] }))
+      .toBe('Choose a stronger password that meets your account’s password requirements.');
+  });
+  it('recognizes the leaked-password message when structured reasons are unavailable', () => {
+    expect(getFriendlyAuthError({ message: 'Password is known to be weak and easy to guess, please choose a different one.' }))
+      .toBe('This password has appeared in a known data breach. Choose a different password you have not used elsewhere.');
+  });
+  it('does not treat unrelated provider metadata as a weak-password error', () => {
+    expect(getFriendlyAuthError({
+      code: 'internal_error',
+      message: 'internal upstream diagnostic',
+      reasons: ['pwned'],
+    })).toBe('Authentication could not be completed. Please try again or choose another sign-in method.');
+  });
   it('uses a safe fallback for unknown provider errors', () => {
     expect(getFriendlyAuthError(new Error('internal upstream diagnostic'))).toBe('Authentication could not be completed. Please try again or choose another sign-in method.');
   });
