@@ -17,11 +17,19 @@ const versionedReleasePublisher = read('../.github/workflows/publish-versioned-r
 const androidPreview = read('../.github/workflows/android-apk.yml');
 const androidSmoke = read('../scripts/android-install-smoke.sh');
 const deploy = read('../.github/workflows/deploy-worker.yml');
+const workerRoutingVerifier = read('../scripts/verify-worker-routing-metadata.mjs');
+const workerRoutingTests = read('../scripts/verify-worker-routing-metadata.test.mjs');
 const wrangler = read('../wrangler.toml');
 const workerEntry = read('../apps/web/functions/index.ts');
 const workerAssets = read('../apps/web/functions/assets.ts');
 
 const d1MigrationTest = read('../scripts/test-d1-migrations.py');
+const readme = read('../README.md');
+
+assert.ok(!readme.includes('releases/tag/v1.0.26'), 'README must not link to the historical unsigned v1.0.26 release.');
+assert.ok(readme.includes('No verified paired signed release is currently available.'), 'README must state that no verified paired signed release is available.');
+assert.ok(readme.includes('historical v1.0.26 release remains in GitHub Releases for audit history only.'), 'README must label the old release as audit history only.');
+assert.ok(readme.includes('Do not download or install those historical binaries.'), 'README must warn users not to install historical unsigned binaries.');
 
 assert.ok(deploy.includes('\non:\n  workflow_dispatch:\n'), 'Production deployment must be manual-dispatch only.');
 assert.ok(deploy.includes("if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}"), 'Production deployment must run from main only.');
@@ -37,6 +45,11 @@ assert.ok(deploy.includes('apply_d1_migrations:') && deploy.includes('default: "
 assert.ok(deploy.includes('confirm_d1_migrations:') && deploy.includes('required: false'), 'D1 migration confirmation must be an explicit optional input.');
 assert.ok(deploy.includes('test "$CONFIRM_D1_MIGRATIONS" = "APPLY D1 MIGRATIONS"'), 'D1 migrations must require separate confirmation.');
 assert.ok(deploy.includes('node scripts/verify-hosted-app.mjs'), 'Production deploy must verify the hosted SPA, APIs and assets after deployment.');
+assert.ok(deploy.includes('node scripts/verify-worker-routing-metadata.mjs'), 'Production deploy must verify the active Worker version, SPA routing metadata, and production D1/KV bindings.');
+assert.ok(releasePolicy.includes('scripts/verify-worker-routing-metadata.test.mjs'), 'Release policy CI must run deployed Worker routing metadata regression tests.');
+assert.ok(workerRoutingVerifier.includes('assets.static_routing?.user_worker') && workerRoutingVerifier.includes('assets.raw_run_worker_first'), 'The deployed Worker verifier must inspect both active static-routing metadata arrays.');
+assert.ok(workerRoutingVerifier.includes('verifyWorkerBindings') && workerRoutingVerifier.includes('expectedSourceSha'), 'The deployed Worker verifier must bind production D1/KV metadata and source revision to the exact main SHA.');
+assert.ok(workerRoutingTests.includes('fails when /app is missing from static_routing.user_worker') && workerRoutingTests.includes('fails when /app/* is missing from raw_run_worker_first'), 'Worker routing tests must cover both Android SPA route patterns.');
 assert.ok(deploy.includes("if: ${{ inputs.apply_d1_migrations == 'true' }}"), 'D1 migration steps must be opt-in.');
 assert.ok(!deploy.includes('wrangler@4 secret put'), 'Deployment workflow must not mutate Worker secrets.');
 assert.ok(releasePolicy.includes('Test D1 migrations on a disposable SQLite fixture'), 'Release policy CI must execute the disposable D1 migration fixture tests.');
@@ -48,6 +61,7 @@ for (const migrationPath of [
   assert.ok(d1MigrationTest.includes(migrationPath), 'Disposable D1 fixture must exercise ' + migrationPath);
 }
 assert.ok(releasePolicy.includes('scripts/test-d1-migrations.py'), 'Changes to the disposable D1 fixture must trigger migration safety tests.');
+assert.ok(releasePolicy.includes('scripts/verify-cloudflare-preview-isolation.test.mjs'), 'Release policy CI must run Cloudflare preview D1/KV isolation regression tests.');
 assert.ok(d1MigrationTest.includes('test_migrations_are_rerunnable_without_losing_existing_data_or_revision_progress'));
 assert.ok(d1MigrationTest.includes('test_workspace_foreign_keys_cascade_only_the_selected_fixture_workspace'));
 
@@ -205,7 +219,8 @@ assert.ok(androidPreview.includes("Required Android build tool is missing or not
 assert.ok(androidPreview.includes("grep -q \"^package: name='com.codeforge.ide'\""));
 assert.ok(androidPreview.includes("zipalign\" -c 4 release/CodeForge-aligned.apk"));
 assert.ok(androidPreview.includes("--out release/CodeForge.apk release/CodeForge-aligned.apk"));
-assert.ok(androidPreview.includes("verify --verbose --print-certs release/CodeForge.apk"));
+assert.ok(androidPreview.includes("verify --verbose --Werr --print-certs release/CodeForge.apk"));
+assert.ok(androidPreview.includes('zipalign" -c 4 release/CodeForge.apk'), "The final signed APK must be checked for 4-byte alignment.");
 assert.ok(androidPreview.includes("-alias codeforge-preview"));
 assert.ok(androidPreview.includes("-validity 30"));
 assert.ok(androidPreview.includes("SIGNING=ephemeral preview key valid for 30 days"));
@@ -420,5 +435,28 @@ assert.ok(publisher.includes('extract-apksigner-cert.mjs ANDROID-SIGNING-VERIFIC
 assert.doesNotMatch(publisher, /Signer #1 certificate SHA-256 digest/);
 assert.ok(desktopPreviewPublisher.includes('if: ${{ false }}'), 'Standalone self-signed Windows preview releases must be disabled.');
 assert.ok(!desktopPreviewPublisher.includes('workflow_run:') && !desktopPreviewPublisher.includes('contents: write'), 'The retired Windows preview workflow must have no publication trigger or write permission.');
+
+
+const publicWindowsVerification = publisher.slice(
+  publisher.indexOf("  verify-public-windows:"),
+  publisher.indexOf("  verify-public-android:"),
+);
+const publicAndroidVerification = publisher.slice(publisher.indexOf("  verify-public-android:"));
+assert.ok(publicWindowsVerification.includes("needs: [publish]"), "Public Windows signature verification must run after paired publication.");
+assert.ok(publicWindowsVerification.includes("needs.publish.outputs.release_ready == 'true'"), "Public Windows verification must be skipped when release sequencing blocks publication.");
+assert.ok(publicWindowsVerification.includes("Get-AuthenticodeSignature") && publicWindowsVerification.includes('"$root/CodeForge-Setup-Windows.exe"'), "The downloaded public Windows EXE must be re-verified with Authenticode.");
+assert.ok(publicWindowsVerification.includes("TimeStamperCertificate"), "The downloaded Windows signature must retain a trusted timestamp.");
+assert.ok(publicWindowsVerification.includes('verify /pa /all /v "$root/CodeForge-Setup-Windows.exe"'), "The downloaded Windows EXE must pass signtool policy verification.");
+assert.ok(publicWindowsVerification.includes("WINDOWS_SIGNING_CERT_THUMBPRINT"), "The public Windows signer must match the configured stable certificate identity.");
+assert.ok(publicWindowsVerification.includes('Get-FileHash "$root/CodeForge-Setup-Windows.exe"'), "The downloaded Windows EXE must be hashed again.");
+assert.ok(publicAndroidVerification.includes("needs: [publish]"), "Public Android signature verification must run after paired publication.");
+assert.ok(publicAndroidVerification.includes("needs.publish.outputs.release_ready == 'true'"), "Public Android verification must be skipped when release sequencing blocks publication.");
+assert.ok(publicAndroidVerification.includes('apksigner" verify --verbose --Werr --print-certs CodeForge.apk'), "The downloaded public APK must pass strict apksigner verification.");
+assert.ok(publicAndroidVerification.includes('zipalign" -c 4 CodeForge.apk'), "The downloaded public APK must pass ZIP alignment validation.");
+assert.ok(publicAndroidVerification.includes('aapt" dump badging CodeForge.apk'), "The downloaded public APK must be parsed from the actual binary.");
+assert.ok(publicAndroidVerification.includes("verify-android-permissions.mjs"), "The downloaded APK manifest must be rechecked against the permission allowlist.");
+assert.ok(publicAndroidVerification.includes("ANDROID_SIGNING_CERT_SHA256"), "The public APK signer must match the durable Android certificate identity.");
+assert.ok(publicAndroidVerification.includes("extract-apksigner-cert.mjs"), "The public APK signer fingerprint must be parsed from apksigner output.");
+assert.ok(publisher.includes("WINDOWS-BUILD-METADATA.txt") && publisher.includes("ANDROID-BUILD-METADATA.txt"), "Both build-provenance metadata files must be included in the paired release.");
 
 console.log('Release signing gates, exact-SHA checks, production probes, and sequence policy passed.');
