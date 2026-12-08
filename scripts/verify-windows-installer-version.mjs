@@ -2,22 +2,24 @@ import { readFileSync } from 'node:fs';
 
 export function normalizeWindowsVersion(value) {
   if (typeof value !== 'string') return null;
-  const match = value.trim().match(/^(\\d+\\.\\d+\\.\\d+)(?:\\.0)?$/);
-  return match ? match[1] : null;
+  const parts = value.trim().split('.');
+  if (parts.length === 4 && parts[3] === '0') parts.pop();
+  if (parts.length !== 3 || parts.some(part => !/^[0-9]+$/.test(part))) return null;
+  return parts.join('.');
 }
 
 export function verifyWindowsInstallerVersion(metadata, expectedVersion) {
   const expected = typeof expectedVersion === 'string' ? expectedVersion.trim() : '';
-  if (!/^1\\.0\\.[1-9]\\d*$/.test(expected)) {
+  const expectedParts = expected.split('.');
+  if (expectedParts.length !== 3 || expectedParts[0] !== '1' || expectedParts[1] !== '0'
+      || !/^[1-9][0-9]*$/.test(expectedParts[2])) {
     throw new Error('Expected Windows installer version must use the monotonic 1.0.<run-number> format.');
   }
-
   const productVersion = normalizeWindowsVersion(metadata?.ProductVersion);
   const fileVersion = normalizeWindowsVersion(metadata?.FileVersion);
   if (productVersion !== expected || fileVersion !== expected) {
     throw new Error('Windows installer ProductVersion and FileVersion must both match expected version ' + expected + '.');
   }
-
   return { expectedVersion: expected, productVersion, fileVersion };
 }
 
