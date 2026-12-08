@@ -21,7 +21,7 @@
     "lucide-react": "latest"
   },
   "devDependencies": {
-    "@types/react": "^19.0.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.0",
     "vitest": "^5.0.5"
   },
