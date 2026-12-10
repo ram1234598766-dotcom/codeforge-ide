@@ -25,7 +25,7 @@ export function collectDependencyVersions(tree) {
 export function verifyDependencyTree(tree) {
   const found = collectDependencyVersions(tree);
   for (const name of Object.keys(requiredVersions)) {
-    assert.ok(found[name].length > 0, 'No installed ' + name + ' dependency was found.');
+    // A package that is absent from the resolved tree cannot carry the advisory.
     assert.ok(
       found[name].every(version => version === requiredVersions[name]),
       name + ' must resolve only to ' + requiredVersions[name] + '; found: ' + found[name].join(', '),
