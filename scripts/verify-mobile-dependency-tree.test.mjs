@@ -37,7 +37,11 @@ test('dependency verifier accepts a fully patched nested tree', () => {
   assert.doesNotThrow(() => verifyDependencyTree(patchedTree));
 });
 
-test('dependency verifier accepts a tree without either targeted package', () => {\n  assert.deepEqual(verifyDependencyTree({ dependencies: {} }), { glob: [], minimatch: [] });\n});\n\ntest('dependency verifier rejects vulnerable glob versions', () => {
+test('dependency verifier accepts a tree without either targeted package', () => {
+  assert.deepEqual(verifyDependencyTree({ dependencies: {} }), { glob: [], minimatch: [] });
+});
+
+test('dependency verifier rejects vulnerable glob versions', () => {
   const tree = structuredClone(patchedTree);
   tree.dependencies.expo.dependencies.glob.version = '14.0.1';
   assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.2/);
@@ -45,8 +49,8 @@ test('dependency verifier accepts a tree without either targeted package', () =>
 
 test('dependency verifier rejects vulnerable minimatch versions', () => {
   const tree = structuredClone(patchedTree);
-  tree.dependencies.expo.dependencies.glob.dependencies.minimatch.version = '11.0.0';
-  assert.throws(() => verifyDependencyTree(tree), /minimatch must resolve only to 11\.0\.1/);
+  tree.dependencies.expo.dependencies.glob.dependencies.minimatch.version = '11.0.7';
+  assert.throws(() => verifyDependencyTree(tree), /minimatch must resolve only to 11\.0\.8/);
 });
 
 test('Android CI enforces the moderate audit threshold and inspects the resolved tree', () => {
