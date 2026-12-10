@@ -37,7 +37,7 @@ test('dependency verifier accepts a fully patched nested tree', () => {
   assert.doesNotThrow(() => verifyDependencyTree(patchedTree));
 });
 
-test('dependency verifier rejects vulnerable glob versions', () => {
+test('dependency verifier accepts a tree without either targeted package', () => {\n  assert.deepEqual(verifyDependencyTree({ dependencies: {} }), { glob: [], minimatch: [] });\n});\n\ntest('dependency verifier rejects vulnerable glob versions', () => {
   const tree = structuredClone(patchedTree);
   tree.dependencies.expo.dependencies.glob.version = '14.0.1';
   assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.2/);
