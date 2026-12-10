@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 export const requiredVersions = Object.freeze({
   glob: '14.0.2',
-  minimatch: '11.0.1',
+  minimatch: '11.0.8',
 });
 
 export function collectDependencyVersions(tree) {
@@ -25,7 +25,7 @@ export function collectDependencyVersions(tree) {
 export function verifyDependencyTree(tree) {
   const found = collectDependencyVersions(tree);
   for (const name of Object.keys(requiredVersions)) {
-    // A package that is absent from the resolved tree cannot carry the advisory.
+    // Optional transitive packages may be absent; if present, every copy must be patched.
     assert.ok(
       found[name].every(version => version === requiredVersions[name]),
       name + ' must resolve only to ' + requiredVersions[name] + '; found: ' + found[name].join(', '),
