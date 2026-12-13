@@ -70,4 +70,11 @@ assert.ok(workflow.includes('script: bash scripts/android-install-smoke.sh "$RUN
 assert.ok(!workflow.includes('script: bash scripts/android-install-smoke.sh release/CodeForge-debug.apk'), 'The debug variant must not be used for a hosted-WebView smoke without Metro.');
 assert.ok(workflow.includes('name: Remove ephemeral Android smoke signing material') && workflow.includes('rm -f "$RUNNER_TEMP/CodeForge-smoke.apk" "$RUNNER_TEMP/codeforge-android-smoke.jks"'), 'The CI-only smoke APK and temporary signing material must be removed after the emulator test.');
 
+assert.ok(smoke.includes('recover_known_emulator_anr()'), 'The emulator smoke must have a narrowly-scoped recovery for the observed Pixel Launcher ANR overlay.');
+assert.ok(smoke.includes('Pixel Launcher isn\\'t responding') && smoke.includes('android:id/aerr_wait'), 'System-dialog recovery must match only the exact Pixel Launcher ANR and its Wait control.');
+assert.ok(smoke.includes('SYSTEM_ANR_RECOVERIES >= 2'), 'System-dialog recovery must be bounded and fail closed if the emulator keeps presenting the ANR.');
+assert.ok(smoke.includes('adb shell input tap "$center_x" "$center_y"'), 'The smoke must dismiss the known dialog using its measured accessibility bounds, not a hard-coded screen coordinate.');
+assert.ok(smoke.indexOf('if recover_known_emulator_anr; then') < smoke.indexOf('if [[ "$UI_TREE" == *"CodeForge app ready"* ]]'), 'The smoke must clear a blocking system overlay and re-read the UI before accepting app readiness.');
+assert.ok(smoke.includes("printf 'SYSTEM_ANR_RECOVERIES=%s\\n'"), 'The smoke must retain a sanitized count of system-dialog recovery attempts.');
+
 console.log('Android WebView startup, recovery, rendered-content readiness, and failure-diagnostics contract passed.');
