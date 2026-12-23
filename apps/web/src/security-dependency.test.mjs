@@ -17,6 +17,6 @@ describe('web sanitizer dependency security floor', () => {
     const entry = lockfile.packages?.['node_modules/dompurify'];
     expect(entry?.version).toBe('3.5.2');
     expect(entry?.resolved).toBe('https://registry.npmjs.org/dompurify/-/dompurify-3.5.2.tgz');
-    expect(entry?.integrity).toMatch(/^sha512-RvrJuC66vrhoj\+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==);
+    expect(entry?.integrity).toBe('sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==');
   });
 });
