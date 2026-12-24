@@ -27,14 +27,18 @@ test('root workspace pins patched glob and minimatch versions', () => {
   assert.equal(rootPackage.overrides?.minimatch, requiredVersions.minimatch);
 });
 
-test('Expo SDK and React Native compatibility versions remain unchanged', () => {
-  assert.equal(mobilePackage.dependencies.expo, '~58.0.0');
-  assert.equal(mobilePackage.dependencies['react-native'], '0.88.1');
+test('Expo SDK and React Native versions match the validated SDK 58 patch line', () => {
+  assert.equal(mobilePackage.dependencies.expo, '~58.1.2');
+  assert.equal(mobilePackage.dependencies['react-native'], '0.88.2');
   assert.equal(mobilePackage.dependencies.react, '19.3.0');
 });
 
 test('dependency verifier accepts a fully patched nested tree', () => {
   assert.doesNotThrow(() => verifyDependencyTree(patchedTree));
+});
+
+test('dependency verifier accepts a tree without either targeted package', () => {
+  assert.deepEqual(verifyDependencyTree({ dependencies: {} }), { glob: [], minimatch: [] });
 });
 
 test('dependency verifier rejects vulnerable glob versions', () => {
@@ -45,8 +49,8 @@ test('dependency verifier rejects vulnerable glob versions', () => {
 
 test('dependency verifier rejects vulnerable minimatch versions', () => {
   const tree = structuredClone(patchedTree);
-  tree.dependencies.expo.dependencies.glob.dependencies.minimatch.version = '11.0.0';
-  assert.throws(() => verifyDependencyTree(tree), /minimatch must resolve only to 11\.0\.1/);
+  tree.dependencies.expo.dependencies.glob.dependencies.minimatch.version = '11.0.11';
+  assert.throws(() => verifyDependencyTree(tree), /minimatch must resolve only to 11\.0\.12/);
 });
 
 test('Android CI enforces the moderate audit threshold and inspects the resolved tree', () => {
