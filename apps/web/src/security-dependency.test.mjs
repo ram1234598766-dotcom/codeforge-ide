@@ -8,7 +8,10 @@ const lockfile = JSON.parse(
   readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'),
 );
 
-describe('web sanitizer dependency security floor', () => {
+describe('web sanitizer and build-tool dependency security floors', () => {
+  it('locks Vite beyond the fixed version for GHSA-p4f5-76q4-ffq7', () => {
+    expect(lockfile.packages?.['node_modules/vite']?.version).toBe('8.4.0');
+  });
   it('requires the patched DOMPurify release in package overrides', () => {
     expect(packageJson.overrides?.dompurify).toBe('^3.5.2');
   });
