@@ -56,7 +56,7 @@ test('dependency verifier rejects a missing plist parser', () => {
 test('dependency verifier rejects vulnerable plist parser versions', () => {
   const tree = structuredClone(patchedTree);
   tree.dependencies.plist.version = '5.0.0';
-  assert.throws(() => verifyDependencyTree(tree), /plist must resolve only to 5\\.0\\.1/);
+  assert.throws(() => verifyDependencyTree(tree), /plist must resolve only to 5\.0\.1/);
 });
 
 test('dependency verifier rejects vulnerable minimatch versions', () => {
