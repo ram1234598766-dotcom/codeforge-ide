@@ -5,10 +5,11 @@ import { pathToFileURL } from 'node:url';
 export const requiredVersions = Object.freeze({
   glob: '14.0.2',
   minimatch: '11.0.12',
+  plist: '5.0.1',
 });
 
 export function collectDependencyVersions(tree) {
-  const found = { glob: [], minimatch: [] };
+  const found = { glob: [], minimatch: [], plist: [] };
   const visit = node => {
     if (!node || typeof node !== 'object') return;
     for (const [name, dependency] of Object.entries(node.dependencies || {})) {
@@ -43,5 +44,6 @@ if (import.meta.url === invokedPath) {
   const found = verifyDependencyTree(JSON.parse(output));
   console.log('Verified patched mobile tooling dependencies: '
     + 'glob=' + [...new Set(found.glob)].join(',')
-    + '; minimatch=' + [...new Set(found.minimatch)].join(','));
+    + '; minimatch=' + [...new Set(found.minimatch)].join(',')
+    + '; plist=' + [...new Set(found.plist)].join(','));
 }
