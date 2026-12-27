@@ -25,6 +25,7 @@ export function collectDependencyVersions(tree) {
 
 export function verifyDependencyTree(tree) {
   const found = collectDependencyVersions(tree);
+  assert.ok(found.plist.length > 0, 'plist must be present in the resolved mobile dependency tree');
   for (const name of Object.keys(requiredVersions)) {
     // Optional transitive packages may be absent; if present, every copy must be patched.
     assert.ok(
