@@ -21,6 +21,7 @@
   ],
   "overrides": {
     "glob": "14.0.2",
-    "minimatch": "11.0.12"
+    "minimatch": "11.0.12",
+    "plist": "5.0.1"
   }
 }
