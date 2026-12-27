@@ -13,6 +13,7 @@ const releaseWorkflow = readFileSync(path.join(root, '.github/workflows/release-
 
 const patchedTree = {
   dependencies: {
+    plist: { version: requiredVersions.plist },
     expo: {
       version: '58.0.0',
       dependencies: {
@@ -25,6 +26,7 @@ const patchedTree = {
 test('root workspace pins patched glob and minimatch versions', () => {
   assert.equal(rootPackage.overrides?.glob, requiredVersions.glob);
   assert.equal(rootPackage.overrides?.minimatch, requiredVersions.minimatch);
+  assert.equal(rootPackage.overrides?.plist, requiredVersions.plist);
 });
 
 test('Expo SDK and React Native versions match the validated SDK 58 patch line', () => {
@@ -45,6 +47,12 @@ test('dependency verifier rejects vulnerable glob versions', () => {
   const tree = structuredClone(patchedTree);
   tree.dependencies.expo.dependencies.glob.version = '14.0.1';
   assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.2/);
+});
+
+test('dependency verifier rejects vulnerable plist parser versions', () => {
+  const tree = structuredClone(patchedTree);
+  tree.dependencies.plist.version = '5.0.0';
+  assert.throws(() => verifyDependencyTree(tree), /plist must resolve only to 5\\.0\\.1/);
 });
 
 test('dependency verifier rejects vulnerable minimatch versions', () => {
