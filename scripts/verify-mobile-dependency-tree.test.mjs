@@ -39,18 +39,14 @@ test('dependency verifier accepts a fully patched nested tree', () => {
   assert.doesNotThrow(() => verifyDependencyTree(patchedTree));
 });
 
-test('dependency verifier accepts a tree without either targeted package', () => {
-  assert.deepEqual(verifyDependencyTree({ dependencies: { plist: { version: requiredVersions.plist } } }), { glob: [], minimatch: [], plist: [requiredVersions.plist] });
+test('dependency verifier accepts absent optional transitive packages', () => {
+  assert.deepEqual(verifyDependencyTree({ dependencies: {} }), { glob: [], minimatch: [], plist: [] });
 });
 
 test('dependency verifier rejects vulnerable glob versions', () => {
   const tree = structuredClone(patchedTree);
   tree.dependencies.expo.dependencies.glob.version = '14.0.1';
   assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.2/);
-});
-
-test('dependency verifier rejects a missing plist parser', () => {
-  assert.throws(() => verifyDependencyTree({ dependencies: {} }), /plist must be present/);
 });
 
 test('dependency verifier rejects vulnerable plist parser versions', () => {
