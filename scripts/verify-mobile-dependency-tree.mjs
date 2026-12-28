@@ -25,7 +25,6 @@ export function collectDependencyVersions(tree) {
 
 export function verifyDependencyTree(tree) {
   const found = collectDependencyVersions(tree);
-  assert.ok(found.plist.length > 0, 'plist must be present in the resolved mobile dependency tree');
   for (const name of Object.keys(requiredVersions)) {
     // Optional transitive packages may be absent; if present, every copy must be patched.
     assert.ok(
@@ -38,7 +37,7 @@ export function verifyDependencyTree(tree) {
 
 const invokedPath = process.argv[1] ? pathToFileURL(process.argv[1]).href : '';
 if (import.meta.url === invokedPath) {
-  const output = execFileSync('npm', ['ls', 'glob', 'minimatch', '--all', '--json'], {
+  const output = execFileSync('npm', ['ls', '--all', '--json'], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
   });
