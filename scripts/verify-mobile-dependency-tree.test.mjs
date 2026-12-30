@@ -45,8 +45,8 @@ test('dependency verifier accepts absent optional transitive packages', () => {
 
 test('dependency verifier rejects vulnerable glob versions', () => {
   const tree = structuredClone(patchedTree);
-  tree.dependencies.expo.dependencies.glob.version = '14.0.1';
-  assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.2/);
+  tree.dependencies.expo.dependencies.glob.version = '14.0.5';
+  assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\\.0\\.6/);
 });
 
 test('dependency verifier rejects vulnerable plist parser versions', () => {
