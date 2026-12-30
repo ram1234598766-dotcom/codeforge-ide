@@ -30,7 +30,7 @@ test('root workspace pins patched glob and minimatch versions', () => {
 });
 
 test('Expo SDK and React Native versions match the validated SDK 58 patch line', () => {
-  assert.equal(mobilePackage.dependencies.expo, '~58.1.2');
+  assert.equal(mobilePackage.dependencies.expo, '~58.1.5');
   assert.equal(mobilePackage.dependencies['react-native'], '0.88.2');
   assert.equal(mobilePackage.dependencies.react, '19.3.0');
 });
