@@ -57,7 +57,7 @@ test('dependency verifier rejects vulnerable plist parser versions', () => {
 
 test('dependency verifier rejects vulnerable minimatch versions', () => {
   const tree = structuredClone(patchedTree);
-  tree.dependencies.expo.dependencies.glob.dependencies.minimatch.version = '11.0.11';
+  tree.dependencies.expo.dependencies.glob.dependencies.minimatch.version = '11.0.24';
   assert.throws(() => verifyDependencyTree(tree), /minimatch must resolve only to 11\.0\.31/);
 });
 
