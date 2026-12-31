@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 export const requiredVersions = Object.freeze({
   glob: '14.0.6',
-  minimatch: '11.0.12',
+  minimatch: '11.0.31',
   plist: '5.0.1',
 });
 
