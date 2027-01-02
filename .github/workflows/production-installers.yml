@@ -32,6 +32,32 @@ jobs:
         with:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
+      - name: Set monotonic Windows app version
+        shell: pwsh
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $buildNumber = 0
+          if (-not [int]::TryParse($env:BUILD_NUMBER, [ref]$buildNumber) -or $buildNumber -lt 1) {
+            throw "The Windows build number must be a positive integer."
+          }
+          $version = "1.0.$buildNumber"
+          $configPath = "apps/desktop/src-tauri/tauri.conf.json"
+          $config = Get-Content -Path $configPath -Raw | ConvertFrom-Json
+          $config.version = $version
+          $config | ConvertTo-Json -Depth 100 | Set-Content -Path $configPath -Encoding utf8
+          $packagePath = "apps/desktop/package.json"
+          $package = Get-Content -Path $packagePath -Raw | ConvertFrom-Json
+          $package.version = $version
+          $package | ConvertTo-Json -Depth 100 | Set-Content -Path $packagePath -Encoding utf8
+          $cargoPath = "apps/desktop/src-tauri/Cargo.toml"
+          $cargo = Get-Content -Path $cargoPath -Raw
+          $replacement = 'version = "' + $version + '"'
+          $updatedCargo = [regex]::Replace($cargo, '(?m)^version\s*=\s*"[^"]+"', $replacement, 1)
+          if ($updatedCargo -eq $cargo) { throw "The desktop Cargo package version could not be updated." }
+          Set-Content -Path $cargoPath -Value $updatedCargo -Encoding utf8
+          Write-Host "Set CodeForge Windows package versions to $version."
       - name: Install desktop dependencies
         working-directory: apps/desktop
         run: npm install --no-audit --no-fund
@@ -46,7 +72,11 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $installer = Get-ChildItem apps/desktop/src-tauri/target/release/bundle/nsis/*.exe | Sort-Object FullName | Select-Object -First 1
-          if (-not $installer) { throw "Tauri did not produce a Windows NSIS installer." }
+          if (-not $installer -or $installer.Length -le 0) { throw "Tauri did not produce a non-empty Windows NSIS installer." }
+          $expectedVersion = "1.0.$env:GITHUB_RUN_NUMBER"
+          if ($installer.Name -notmatch [regex]::Escape($expectedVersion)) {
+            throw "The NSIS installer filename does not contain the expected monotonic version $expectedVersion."
+          }
           New-Item -ItemType Directory -Force -Path release | Out-Null
           Copy-Item $installer.FullName release/CodeForge-Setup-Windows.exe
       - name: Detect SignPath Foundation signing configuration
@@ -155,6 +185,20 @@ jobs:
             "NOT_BEFORE=$($signature.SignerCertificate.NotBefore.ToUniversalTime().ToString('o'))",
             "NOT_AFTER=$($signature.SignerCertificate.NotAfter.ToUniversalTime().ToString('o'))"
           ) | Set-Content -Path release/WINDOWS-SIGNING-METADATA.txt -Encoding utf8
+      - name: Verify Windows installer version metadata
+        shell: pwsh
+        env:
+          EXPECTED_VERSION: 1.0.${{ github.run_number }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $installer = Get-Item -LiteralPath "release/CodeForge-Setup-Windows.exe"
+          if ($installer.Length -le 0) { throw "The signed Windows installer is empty." }
+          $versionInfo = $installer.VersionInfo
+          @{
+            ProductVersion = [string]$versionInfo.ProductVersion
+            FileVersion = [string]$versionInfo.FileVersion
+          } | ConvertTo-Json -Compress | Set-Content -Path release/WINDOWS-VERSION-METADATA.json -Encoding utf8
+          node scripts/verify-windows-installer-version.mjs release/WINDOWS-VERSION-METADATA.json "$env:EXPECTED_VERSION"
       - name: Record Windows build metadata and checksum
         shell: pwsh
         run: |
@@ -197,6 +241,7 @@ jobs:
             release/CodeForge-Setup-Windows.exe
             release/CodeForge-Windows-Certificate.cer
             release/WINDOWS-SIGNING-METADATA.txt
+            release/WINDOWS-VERSION-METADATA.json
             release/BUILD-METADATA.txt
             release/SHA256-Windows.txt
           if-no-files-found: error
@@ -499,6 +544,8 @@ jobs:
           profile: pixel_2
           disable-linux-hw-accel: false
           disable-animations: true
+          # Keep the production APK smoke on the same explicit resolver setup as Native Shells CI.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -netdelay none -netspeed full -dns-server 1.1.1.1,8.8.8.8
           script: bash scripts/android-install-smoke.sh release/CodeForge.apk
       - uses: actions/upload-artifact@v4
         with:
