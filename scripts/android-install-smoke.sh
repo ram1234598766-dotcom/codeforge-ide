@@ -13,6 +13,7 @@ AUTH_SCREEN_RENDERED=false
 WORKSPACE_SHELL_RENDERED=false
 READY_LABEL_VISIBLE=false
 VISIBLE_APP_TEXT=false
+SYSTEM_ANR_RECOVERIES=0
 
 write_readiness_evidence() {
   {
@@ -21,6 +22,7 @@ write_readiness_evidence() {
     printf 'WORKSPACE_SHELL_RENDERED=%s\n' "$WORKSPACE_SHELL_RENDERED"
     printf 'ACCESSIBILITY_READY_LABEL=%s\n' "$READY_LABEL_VISIBLE"
     printf 'VISIBLE_APP_TEXT=%s\n' "$VISIBLE_APP_TEXT"
+    printf 'SYSTEM_ANR_RECOVERIES=%s\n' "$SYSTEM_ANR_RECOVERIES"
   } > "$DIAGNOSTICS_DIR/readiness.txt"
 }
 
@@ -80,6 +82,30 @@ enable_emulator_network() {
   return 1
 }
 
+# GitHub's hosted Pixel emulator can occasionally surface a system-level
+# Pixel Launcher ANR dialog over an otherwise-rendered app. Recover only this
+# exact, known dialog; never tap arbitrary UI or count obscured content as ready.
+recover_known_emulator_anr() {
+  [[ "$UI_TREE" == *"Pixel Launcher isn't responding"* ]] || return 1
+  if (( SYSTEM_ANR_RECOVERIES >= 2 )); then
+    return 1
+  fi
+
+  local wait_node bounds left top right bottom center_x center_y
+  wait_node="$(printf '%s' "$UI_TREE" | grep -o 'resource-id="android:id/aerr_wait"[^>]*/>' | head -n 1 || true)"
+  bounds="$(printf '%s' "$wait_node" | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')"
+  [[ -n "$bounds" ]] || return 1
+  read -r left top right bottom <<< "$bounds"
+  center_x=$(((left + right) / 2))
+  center_y=$(((top + bottom) / 2))
+
+  adb shell input tap "$center_x" "$center_y"
+  SYSTEM_ANR_RECOVERIES=$((SYSTEM_ANR_RECOVERIES + 1))
+  write_readiness_evidence
+  sleep 3
+  return 0
+}
+
 if [[ ! -s "$APK_PATH" ]]; then
   printf 'APK not found or empty: %s\n' "$APK_PATH" >&2
   exit 1
@@ -113,6 +139,12 @@ fi
 for attempt in $(seq 1 60); do
   adb shell uiautomator dump /sdcard/codeforge-window.xml >/dev/null 2>&1 || true
   UI_TREE="$(adb shell cat /sdcard/codeforge-window.xml 2>/dev/null | tr -d '\r' || true)"
+
+  # Clear only the emulator's known launcher ANR overlay, then take a fresh
+  # hierarchy snapshot before evaluating the app's accessibility readiness.
+  if recover_known_emulator_anr; then
+    continue
+  fi
 
   if [[ "$UI_TREE" == *"CodeForge app ready"* ]]; then
     READY_LABEL_VISIBLE=true

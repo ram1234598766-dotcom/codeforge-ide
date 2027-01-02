@@ -13,6 +13,7 @@ const releaseWorkflow = readFileSync(path.join(root, '.github/workflows/release-
 
 const patchedTree = {
   dependencies: {
+    plist: { version: requiredVersions.plist },
     expo: {
       version: '58.0.0',
       dependencies: {
@@ -25,11 +26,12 @@ const patchedTree = {
 test('root workspace pins patched glob and minimatch versions', () => {
   assert.equal(rootPackage.overrides?.glob, requiredVersions.glob);
   assert.equal(rootPackage.overrides?.minimatch, requiredVersions.minimatch);
+  assert.equal(rootPackage.overrides?.plist, requiredVersions.plist);
 });
 
-test('Expo SDK and React Native compatibility versions remain unchanged', () => {
-  assert.equal(mobilePackage.dependencies.expo, '~58.0.0');
-  assert.equal(mobilePackage.dependencies['react-native'], '0.88.1');
+test('Expo SDK and React Native versions match the validated SDK 58 patch line', () => {
+  assert.equal(mobilePackage.dependencies.expo, '~58.1.5');
+  assert.equal(mobilePackage.dependencies['react-native'], '0.88.2');
   assert.equal(mobilePackage.dependencies.react, '19.3.0');
 });
 
@@ -37,16 +39,26 @@ test('dependency verifier accepts a fully patched nested tree', () => {
   assert.doesNotThrow(() => verifyDependencyTree(patchedTree));
 });
 
+test('dependency verifier accepts absent optional transitive packages', () => {
+  assert.deepEqual(verifyDependencyTree({ dependencies: {} }), { glob: [], minimatch: [], plist: [] });
+});
+
 test('dependency verifier rejects vulnerable glob versions', () => {
   const tree = structuredClone(patchedTree);
-  tree.dependencies.expo.dependencies.glob.version = '14.0.1';
-  assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 14\.0\.2/);
+  tree.dependencies.expo.dependencies.glob.version = '14.0.6';
+  assert.throws(() => verifyDependencyTree(tree), /glob must resolve only to 15\.0\.14/);
+});
+
+test('dependency verifier rejects vulnerable plist parser versions', () => {
+  const tree = structuredClone(patchedTree);
+  tree.dependencies.plist.version = '5.0.0';
+  assert.throws(() => verifyDependencyTree(tree), /plist must resolve only to 5\.0\.1/);
 });
 
 test('dependency verifier rejects vulnerable minimatch versions', () => {
   const tree = structuredClone(patchedTree);
-  tree.dependencies.expo.dependencies.glob.dependencies.minimatch.version = '11.0.0';
-  assert.throws(() => verifyDependencyTree(tree), /minimatch must resolve only to 11\.0\.1/);
+  tree.dependencies.expo.dependencies.glob.dependencies.minimatch.version = '11.0.24';
+  assert.throws(() => verifyDependencyTree(tree), /minimatch must resolve only to 11\.0\.31/);
 });
 
 test('Android CI enforces the moderate audit threshold and inspects the resolved tree', () => {
